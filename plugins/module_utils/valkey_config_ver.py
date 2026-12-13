@@ -1,3 +1,6 @@
+ALIASES_TOKEN = {
+    "replica": "slave",
+}
 CONFIGS = {
     "7.2": {
         "acl-pubsub-default": {"immutable": False},

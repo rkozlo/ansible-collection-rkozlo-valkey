@@ -360,6 +360,23 @@
     normalize_tokens: true
   register: result
 
+- name: Check result
+  ansible.builtin.assert:
+    that:
+      - result.changed is false
+
+- name: Set config - test token normalization - alias value - idempotency
+  rkozlo.valkey.valkey_config:
+    configs:
+      client-output-buffer-limit: "normal 0 0 0 replica 134217728 33554432 60 pubsub 33554432 8388608 60"
+    normalize_tokens: true
+  register: result
+
+- name: Check result
+  ansible.builtin.assert:
+    that:
+      - result.changed is false
+
 - name: Set config - test token normalization - int value
   rkozlo.valkey.valkey_config:
     configs:
