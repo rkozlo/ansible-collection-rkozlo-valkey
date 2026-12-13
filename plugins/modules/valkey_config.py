@@ -32,7 +32,7 @@ attributes:
   idempotent:
     description: When run twice in a row outside check mode, with the same arguments, the second invocation indicates no change.
     support: partial
-    details: Only when values are passed in the form described in O(configs).
+    details: Only when values are passed in the form described in O(configs). To improve idempotency enable O(normalize_tokens).
 options:
   configs:
     description:
@@ -44,6 +44,7 @@ options:
       - Booleans are converted to V(yes) and V(no).
       - Any other value is compared exactly. To stay idempotent pass it in the same form C(CONFIG GET) returns,
         for example lowercase V(allkeys-lru), or V(slave) instead of V(replica) in C(client-output-buffer-limit).
+        Enabling O(normalize_tokens) can improve idempotency in those cases.
     required: true
     type: dict
   strict:
@@ -62,6 +63,15 @@ options:
         If they already differ before running the module, no rewrite is done.
     type: bool
     default: false
+  normalize_tokens:
+    description:
+      - When C(true), values are split on whitespace and each token is normalized
+        before comparing with C(CONFIG GET) output.
+      - Size tokens with a unit suffix (V(1G), V(100mb)) are converted to bytes.
+        Bare integers are left untouched.
+      - This option can help with idempotency with more complex settings.
+    type: bool
+    default: false
 '''
 EXAMPLES = r'''
 - name: Change one config
@@ -75,6 +85,12 @@ EXAMPLES = r'''
       maxmemory: 100000
       save: 60 60
       client-output-buffer-limit: "normal 1 1 1 slave 268435456 67108864 60 pubsub 33554432 8388608 60"
+
+- name: Change config with token normalization - idempotent
+  rkozlo.valkey.valkey_config:
+    configs:
+      client-output-buffer-limit: "normal 1 1 1 slave 256mb 64mb 60 pubsub 33554432 8388608 60"
+    normalize_tokens: true
 
 - name: Trying change immutable config - successful with warning
   rkozlo.valkey.valkey_config:
@@ -147,12 +163,13 @@ from ansible_collections.rkozlo.valkey.plugins.module_utils.valkey_client import
 
 
 class ValkeyConfig:
-    def __init__(self, module, client, strict, config_rewrite, configs=None):
+    def __init__(self, module, client, strict, config_rewrite, configs=None, normalize_tokens=False):
         self.module = module
         self.client = client
         self.strict = strict
         self.config_rewrite = config_rewrite
         self.configs_to_change = configs
+        self.normalize_tokens = normalize_tokens
         self._config = None
         self._version_config = None
 
@@ -187,7 +204,12 @@ class ValkeyConfig:
     def get_diff_runtime_configs(self, configs):
         different = {}
         for config, value in configs.items():
-            normalized = self.normalize_value(value)
+            # Avoid splitting bool or numbers
+            if self.normalize_tokens and isinstance(value, str):
+                parts = [str(self.normalize_value(v)) for v in value.split()]
+                normalized = ' '.join(parts)
+            else:
+                normalized = self.normalize_value(value)
             try:
                 current = self.config[config]
             except KeyError:
@@ -279,7 +301,8 @@ def main():
     argument_spec.update(
         configs=dict(type='dict', required=True),
         strict=dict(type='bool', default=False),
-        config_rewrite=dict(type='bool', default=False)
+        config_rewrite=dict(type='bool', default=False),
+        normalize_tokens=dict(type='bool', default=False),
     )
     module = AnsibleModule(
         argument_spec=argument_spec,
@@ -293,10 +316,11 @@ def main():
     configs = module.params['configs']
     strict = module.params['strict']
     config_rewrite = module.params['config_rewrite']
+    normalize_tokens = module.params['normalize_tokens']
 
     client = ValkeyClient(module, cluster, **conn_kwargs)
 
-    valkey_config = ValkeyConfig(module, client, strict, config_rewrite, configs)
+    valkey_config = ValkeyConfig(module, client, strict, config_rewrite, configs, normalize_tokens)
 
     changed, changed_configs, immutable = valkey_config.set_configs(configs)
     result = dict(changed=changed, changed_configs=changed_configs, immutable=immutable)

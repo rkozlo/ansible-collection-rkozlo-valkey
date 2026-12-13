@@ -13,7 +13,7 @@ def valkey_config(mocker):
     mock_module.check_mode = False
     mock_client = mocker.MagicMock()
 
-    return ValkeyConfig(module=mock_module, client=mock_client, strict=False, config_rewrite=False)
+    return ValkeyConfig(module=mock_module, client=mock_client, strict=False, normalize_tokens=False, config_rewrite=False)
 
 
 def test_setup_object(valkey_config):
@@ -31,19 +31,58 @@ def test_load_configs(valkey_config):
 
 
 @pytest.mark.parametrize("settings,expected", [
-    ({'mamemory_policy': 'allkeys-lfu'}, {'mamemory_policy': 'allkeys-lfu'}),
-    ({'mamemory_policy': 'volatile-ttl'}, {}),
-    ({'mamemory_policy': 'allkeys-lfu', 'bind': '0.0.0.1'}, {'mamemory_policy': 'allkeys-lfu', 'bind': '0.0.0.1'}),
-    ({'mamemory_policy': 'allkeys-lfu', 'bind': '0.0.0.0'}, {'mamemory_policy': 'allkeys-lfu'}),
-    ({'mamemory_policy': 'allkeys-lfu', 'activedefrag': 'yes'}, {'mamemory_policy': 'allkeys-lfu'}),
-    ({'mamemory_policy': 'allkeys-lfu', 'activedefrag': 'no'}, {'mamemory_policy': 'allkeys-lfu', 'activedefrag': 'no'}),
+    ({'mamemory-policy': 'allkeys-lfu'}, {'mamemory-policy': 'allkeys-lfu'}),
+    ({'mamemory-policy': 'volatile-ttl'}, {}),
+    ({'mamemory-policy': 'allkeys-lfu', 'bind': '0.0.0.1'}, {'mamemory-policy': 'allkeys-lfu', 'bind': '0.0.0.1'}),
+    ({'mamemory-policy': 'allkeys-lfu', 'bind': '0.0.0.0'}, {'mamemory-policy': 'allkeys-lfu'}),
+    ({'mamemory-policy': 'allkeys-lfu', 'activedefrag': 'yes'}, {'mamemory-policy': 'allkeys-lfu'}),
+    ({'mamemory-policy': 'allkeys-lfu', 'activedefrag': 'no'}, {'mamemory-policy': 'allkeys-lfu', 'activedefrag': 'no'}),
 ])
 def test_get_diff_runtime_configs(valkey_config, settings, expected):
     valkey_config._config = {
-        'mamemory_policy': 'volatile-ttl',
+        'mamemory-policy': 'volatile-ttl',
         'bind': '0.0.0.0',
         'activedefrag': 'yes',
         'save': '',
+    }
+    result = valkey_config.get_diff_runtime_configs(settings)
+    valkey_config.module.fail_json.assert_not_called()
+    assert result == expected
+
+
+@pytest.mark.parametrize("settings,expected", [
+    ({'mamemory-policy': 'allkeys-lfu'}, {'mamemory-policy': 'allkeys-lfu'}),
+    ({'mamemory-policy': 'volatile-ttl'}, {}),
+    ({'mamemory-policy': 'allkeys-lfu', 'bind': '0.0.0.1'}, {'mamemory-policy': 'allkeys-lfu', 'bind': '0.0.0.1'}),
+    ({'mamemory-policy': 'allkeys-lfu', 'bind': '0.0.0.0'}, {'mamemory-policy': 'allkeys-lfu'}),
+    ({'mamemory-policy': 'allkeys-lfu', 'activedefrag': 'yes'}, {'mamemory-policy': 'allkeys-lfu'}),
+    ({'mamemory-policy': 'allkeys-lfu', 'activedefrag': 'no'}, {'mamemory-policy': 'allkeys-lfu', 'activedefrag': 'no'}),
+])
+def test_get_diff_runtime_configs_with_normalize_tokens(valkey_config, settings, expected):
+    valkey_config.normalize_tokens = True
+    valkey_config._config = {
+        'mamemory-policy': 'volatile-ttl',
+        'bind': '0.0.0.0',
+        'activedefrag': 'yes',
+        'save': '',
+    }
+    result = valkey_config.get_diff_runtime_configs(settings)
+    valkey_config.module.fail_json.assert_not_called()
+    assert result == expected
+
+
+@pytest.mark.parametrize("settings,expected", [
+    ({'client-output-buffer-limit': 'normal 0 0 0 slave 268435456 67108864 60 pubsub 33554432 8388608 60'}, {}),
+    ({'client-output-buffer-limit': 'normal 0 0 0 slave 256mb 64mb 60 pubsub 33554432 8388608 60'}, {}),
+    (
+        {'client-output-buffer-limit': 'normal 0 0 0 slave 134217728 33554432 60 pubsub 33554432 8388608 60'},
+        {'client-output-buffer-limit': 'normal 0 0 0 slave 134217728 33554432 60 pubsub 33554432 8388608 60'}
+    ),
+])
+def test_get_diff_runtime_configs_with_normalize_output_buffer(valkey_config, settings, expected):
+    valkey_config.normalize_tokens = True
+    valkey_config._config = {
+        'client-output-buffer-limit': 'normal 0 0 0 slave 268435456 67108864 60 pubsub 33554432 8388608 60',
     }
     result = valkey_config.get_diff_runtime_configs(settings)
     valkey_config.module.fail_json.assert_not_called()
