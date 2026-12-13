@@ -1,0 +1,2 @@
+minor_changes:
+  - valkey_config - add ``normalize_tokens`` option. When enabled, config values are split on whitespace and each token is normalized before comparing with ``CONFIG GET`` output, so size tokens like ``256mb`` match the byte form the server returns. Bare integers and non-string values (booleans, integers) are left untouched. This improves idempotency for multi-token settings such as ``client-output-buffer-limit``. Default is ``false``, preserving existing behavior.

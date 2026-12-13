@@ -317,7 +317,146 @@
       maxmemory-policy: noeviction
       save: 3600 1 300 100 60 10000
 
-- name: Set default configs
+- name: Set config - test token normalization - bytes
+  rkozlo.valkey.valkey_config:
+    configs:
+      client-output-buffer-limit: "normal 0 0 0 slave 256mb 64mb 60 pubsub 33554432 8388608 60"
+    normalize_tokens: true
+  register: result
+
+- name: Check result
+  ansible.builtin.assert:
+    that:
+      - result.changed is false
+
+- name: Set config - test token normalization - bytes - changed
+  rkozlo.valkey.valkey_config:
+    configs:
+      client-output-buffer-limit: "normal 0 0 0 slave 128mb 32mb 60 pubsub 33554432 8388608 60"
+    normalize_tokens: true
+  register: result
+
+- name: Check result
+  ansible.builtin.assert:
+    that:
+      - result.changed is true
+
+- name: Set config - test token normalization - bytes - idempotency
+  rkozlo.valkey.valkey_config:
+    configs:
+      client-output-buffer-limit: "normal 0 0 0 slave 128mb 32mb 60 pubsub 33554432 8388608 60"
+    normalize_tokens: true
+  register: result
+
+- name: Check result
+  ansible.builtin.assert:
+    that:
+      - result.changed is false
+
+- name: Set config - test token normalization - raw value - idempotency
+  rkozlo.valkey.valkey_config:
+    configs:
+      client-output-buffer-limit: "normal 0 0 0 slave 134217728 33554432 60 pubsub 33554432 8388608 60"
+    normalize_tokens: true
+  register: result
+
+- name: Set config - test token normalization - int value
+  rkozlo.valkey.valkey_config:
+    configs:
+      maxmemory: 100000
+    normalize_tokens: true
+  register: result
+
+- name: Check result
+  ansible.builtin.assert:
+    that:
+      - result.changed is true
+      - result.changed_configs[0].after == '100000'
+
+- name: Set config - test token normalization - int value - idempotency
+  rkozlo.valkey.valkey_config:
+    configs:
+      maxmemory: 100000
+    normalize_tokens: true
+  register: result
+
+- name: Check result
+  ansible.builtin.assert:
+    that:
+      - result.changed is false
+
+- name: Set config - test token normalization - bool value
+  rkozlo.valkey.valkey_config:
+    configs:
+      appendonly: yes
+    normalize_tokens: true
+  register: result
+
+- name: Check result
+  ansible.builtin.assert:
+    that:
+      - result.changed is true
+      - result.changed_configs[0].after == 'yes'
+
+- name: Set config - test token normalization - bool value - idempotency
+  rkozlo.valkey.valkey_config:
+    configs:
+      appendonly: yes
+    normalize_tokens: true
+  register: result
+
+- name: Check result
+  ansible.builtin.assert:
+    that:
+      - result.changed is false
+
+- name: Set config - test token normalization - string value
+  rkozlo.valkey.valkey_config:
+    configs:
+      appendfsync: always
+    normalize_tokens: true
+  register: result
+
+- name: Check result
+  ansible.builtin.assert:
+    that:
+      - result.changed is true
+      - result.changed_configs[0].after == 'always'
+
+- name: Set config - test token normalization - string value - idempotency
+  rkozlo.valkey.valkey_config:
+    configs:
+      appendfsync: always
+    normalize_tokens: true
+  register: result
+
+- name: Check result
+  ansible.builtin.assert:
+    that:
+      - result.changed is false
+
+- name: Set config - test token normalization - multi-token no sizes - idempotency
+  rkozlo.valkey.valkey_config:
+    configs:
+      save: "3600 1 300 100 60 10000"
+    normalize_tokens: true
+
+- name: Check result
+  ansible.builtin.assert:
+    that:
+      - result.changed is false
+
+- name: Set default configs - finish
+  rkozlo.valkey.valkey_config:
+    configs:
+      client-output-buffer-limit: "normal 0 0 0 slave 268435456 67108864 60 pubsub 33554432 8388608 60"
+      maxmemory: 0
+      appendonly: false
+      maxmemory-policy: noeviction
+      save: 3600 1 300 100 60 10000
+      appendfsync: everysec
+
+- name: Set default configs - finish
   rkozlo.valkey.valkey_config:
     configs:
       maxmemory: 0
