@@ -1,2 +1,0 @@
-minor_changes:
-  - valkey_config - when ``normalize_tokens`` is enabled, the token ``replica`` is rewritten to ``slave`` before comparing with ``CONFIG GET`` output.

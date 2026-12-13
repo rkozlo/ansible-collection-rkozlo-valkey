@@ -4,6 +4,20 @@ Ansible rkozlo.valkey collection changelog Release Notes
 
 .. contents:: Topics
 
+v0.9.0
+======
+
+Release Summary
+---------------
+
+This is minor release of the collection. Contain works on improving idempotency in ``valkey_config`` module.
+
+Minor Changes
+-------------
+
+- valkey_config - add ``normalize_tokens`` option. When enabled, config values are split on whitespace and each token is normalized before comparing with ``CONFIG GET`` output, so size tokens like ``256mb`` match the byte form the server returns. Bare integers and non-string values (booleans, integers) are left untouched. This improves idempotency for multi-token settings such as ``client-output-buffer-limit``. Default is ``false``, preserving existing behavior.
+- valkey_config - when ``normalize_tokens`` is enabled, the token ``replica`` is rewritten to ``slave`` before comparing with ``CONFIG GET`` output.
+
 v0.8.0
 ======
 
