@@ -78,8 +78,9 @@ def test_get_diff_runtime_configs_with_normalize_tokens(valkey_config, settings,
         {'client-output-buffer-limit': 'normal 0 0 0 slave 134217728 33554432 60 pubsub 33554432 8388608 60'},
         {'client-output-buffer-limit': 'normal 0 0 0 slave 134217728 33554432 60 pubsub 33554432 8388608 60'}
     ),
+    ({'client-output-buffer-limit': 'normal 0 0 0 replica 268435456 67108864 60 pubsub 33554432 8388608 60'}, {}),
 ])
-def test_get_diff_runtime_configs_with_normalize_output_buffer(valkey_config, settings, expected):
+def test_get_diff_runtime_configs_with_normalize_tokens_output_buffer(valkey_config, settings, expected):
     valkey_config.normalize_tokens = True
     valkey_config._config = {
         'client-output-buffer-limit': 'normal 0 0 0 slave 268435456 67108864 60 pubsub 33554432 8388608 60',

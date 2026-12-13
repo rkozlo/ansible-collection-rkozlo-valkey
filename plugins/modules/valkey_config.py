@@ -69,6 +69,7 @@ options:
         before comparing with C(CONFIG GET) output.
       - Size tokens with a unit suffix (V(1G), V(100mb)) are converted to bytes.
         Bare integers are left untouched.
+      - The token replica is rewritten to slave (the form CONFIG GET returns).
       - This option can help with idempotency with more complex settings.
     type: bool
     default: false
@@ -159,6 +160,7 @@ from ansible_collections.rkozlo.valkey.plugins.module_utils.valkey import (
     to_bytes_data,
     POSSIBLE_SIZE_PATTERN,
 )
+from ansible_collections.rkozlo.valkey.plugins.module_utils.valkey_config_ver import ALIASES_TOKEN
 from ansible_collections.rkozlo.valkey.plugins.module_utils.valkey_client import ValkeyClient
 
 
@@ -206,7 +208,12 @@ class ValkeyConfig:
         for config, value in configs.items():
             # Avoid splitting bool or numbers
             if self.normalize_tokens and isinstance(value, str):
-                parts = [str(self.normalize_value(v)) for v in value.split()]
+                parts = []
+                for tok in value.split():
+                    if tok in ALIASES_TOKEN:
+                        parts.append(ALIASES_TOKEN[tok])
+                    else:
+                        parts.append(str(self.normalize_value(tok)))
                 normalized = ' '.join(parts)
             else:
                 normalized = self.normalize_value(value)
